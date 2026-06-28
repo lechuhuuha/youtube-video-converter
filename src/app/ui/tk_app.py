@@ -5,7 +5,7 @@ from tkinter.filedialog import askdirectory, askopenfilenames
 from ..application.jobs import run_conversion_batch, run_download_batch
 from ..domain.errors import describe_error
 from ..domain.models import OutputFormat
-from ..utils.logging import ERROR_LOG_PATH, write_error_log
+from ..utils.logging import DOWNLOAD_LOG_PATH, ERROR_LOG_PATH, write_error_log
 from ..utils.urls import parse_download_urls
 from .progress import run_with_progress
 
@@ -14,7 +14,8 @@ def show_error(parent, title, error):
     write_error_log(error)
     messagebox.showerror(
         title,
-        f"{describe_error(error)}\n\nFull details were saved to:\n{ERROR_LOG_PATH}",
+        f"{describe_error(error)}\n\nFull details were saved to:\n"
+        f"{ERROR_LOG_PATH}\n{DOWNLOAD_LOG_PATH}",
         parent=parent,
     )
 
@@ -147,7 +148,7 @@ def handle_online_downloads(root, urls):
             f"Downloaded {len(batch.succeeded)} of {batch.total} links as "
             f"{output_format.value.upper()}.\n\n"
             f"Failed links:\n{failed_message}\n\n"
-            f"Full details were saved to:\n{ERROR_LOG_PATH}",
+            f"Full details were saved to:\n{ERROR_LOG_PATH}\n{DOWNLOAD_LOG_PATH}",
             parent=root,
         )
     else:

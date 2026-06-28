@@ -6,8 +6,11 @@ from urllib.parse import urlparse
 from ..domain.errors import (
     COOKIE_RETRY_ERROR_TERMS,
     build_download_error,
+    build_invalid_cookies_error,
     build_python_too_old_help,
+    has_invalid_cookie_warning,
 )
+from ..utils.logging import write_download_log
 from .cookie_store import CookieStore
 
 
@@ -25,23 +28,38 @@ class YtDlpDownloader:
             raise RuntimeError(build_python_too_old_help())
 
         YoutubeDL = _load_youtube_dl()
+        write_download_log(f"yt-dlp version: {_get_ytdlp_version()}")
         last_error = None
         cookie_sources = self.cookie_store.cookie_sources()
 
         for cookie_source in cookie_sources:
             for prefer_hls in _hls_attempts(output_format):
+                write_download_log(
+                    "yt-dlp attempt: "
+                    f"url={url}, format={output_format.value}, "
+                    f"cookie_source={cookie_source or 'none'}, prefer_hls={prefer_hls}"
+                )
                 options = self._build_options(
                     output_dir,
                     output_format,
                     prefer_hls,
                     cookie_source,
                 )
+                diagnostic_logger = YtDlpDiagnosticLogger()
+                options["logger"] = diagnostic_logger
 
                 try:
                     with YoutubeDL(options) as downloader:
                         info = downloader.extract_info(url, download=True)
                 except Exception as error:
                     last_error = error
+                    write_download_log(f"yt-dlp attempt failed: {error}")
+                    if (
+                        cookie_source == "file"
+                        and has_invalid_cookie_warning(diagnostic_logger.messages)
+                    ):
+                        raise build_invalid_cookies_error(error)
+
                     if _should_retry_with_cookie_file(error):
                         if cookie_source == cookie_sources[-1]:
                             raise build_download_error(
@@ -50,6 +68,9 @@ class YtDlpDownloader:
                             )
                         break
                 else:
+                    write_download_log(
+                        f"yt-dlp attempt succeeded: {info.get('title', 'Online download')}"
+                    )
                     return info.get("title", "Online download")
 
         raise build_download_error(last_error)
@@ -59,8 +80,10 @@ class YtDlpDownloader:
         options = {
             "noplaylist": True,
             "outtmpl": output_template,
+            "noprogress": True,
             "retries": 3,
             "fragment_retries": 3,
+            "skip_unavailable_fragments": False,
             "sleep_interval_requests": 1,
             "sleep_interval": 2,
             "max_sleep_interval": 5,
@@ -125,10 +148,39 @@ def _load_youtube_dl():
     return YoutubeDL
 
 
+def _get_ytdlp_version():
+    try:
+        from yt_dlp.version import __version__
+    except Exception:
+        return "unknown"
+    return __version__
+
+
+class YtDlpDiagnosticLogger:
+    def __init__(self):
+        self.messages = []
+
+    def debug(self, message):
+        write_download_log(f"yt-dlp: {message}")
+
+    def warning(self, message):
+        self.messages.append(message)
+        write_download_log(f"yt-dlp warning: {message}")
+
+    def error(self, message):
+        self.messages.append(message)
+        write_download_log(f"yt-dlp error: {message}")
+
+
 def _build_audio_format_selector(prefer_hls):
     if prefer_hls:
-        return "ba*[protocol^=m3u8]/b*[protocol^=m3u8]/ba*/best"
-    return "ba*/bestaudio/best"
+        return "ba[protocol^=m3u8]/b[protocol^=m3u8]"
+    return (
+        "ba[protocol^=http][protocol!*=dash]/"
+        "ba[protocol^=http]/"
+        "b[protocol^=http][protocol!*=dash]/"
+        "b[protocol^=http]"
+    )
 
 
 def _build_video_format_selector(prefer_hls):
@@ -163,7 +215,7 @@ def _get_available_js_runtimes():
 
 def _hls_attempts(output_format):
     if output_format == "mp3":
-        return False, True
+        return (False,)
     return True, False
 
 

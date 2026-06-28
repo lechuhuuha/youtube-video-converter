@@ -1,10 +1,9 @@
+import subprocess
 from pathlib import Path
 
 
-class MoviePyConverter:
+class FfmpegConverter:
     def convert(self, source_path):
-        VideoFileClip = _load_video_file_clip()
-
         source_path = Path(source_path)
         if source_path.suffix.lower() != ".mp4":
             raise ValueError("Only .mp4 files are supported")
@@ -13,22 +12,47 @@ class MoviePyConverter:
         if mp3_path.exists():
             raise FileExistsError(f"{mp3_path.name} already exists")
 
-        with VideoFileClip(str(source_path)) as video:
-            if video.audio is None:
-                raise ValueError("No audio track found")
-            video.audio.write_audiofile(str(mp3_path))
+        command = [
+            _load_ffmpeg_path(),
+            "-hide_banner",
+            "-nostdin",
+            "-n",
+            "-i",
+            str(source_path),
+            "-map",
+            "0:a:0",
+            "-vn",
+            "-codec:a",
+            "libmp3lame",
+            "-q:a",
+            "2",
+            str(mp3_path),
+        ]
+        completed = subprocess.run(command, capture_output=True, text=True)
+        if completed.returncode != 0:
+            mp3_path.unlink(missing_ok=True)
+            raise RuntimeError(_format_ffmpeg_error(completed))
 
         return mp3_path
 
 
-def _load_video_file_clip():
+def _load_ffmpeg_path():
     try:
-        from moviepy.editor import VideoFileClip
-    except ModuleNotFoundError:
-        try:
-            from moviepy import VideoFileClip
-        except ModuleNotFoundError as error:
-            raise RuntimeError(
-                "moviepy is not installed. Install it with: pip install moviepy"
-            ) from error
-    return VideoFileClip
+        import imageio_ffmpeg
+    except ModuleNotFoundError as error:
+        raise RuntimeError(
+            "imageio-ffmpeg is not installed. Install it with: pip install imageio-ffmpeg"
+        ) from error
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
+def _format_ffmpeg_error(completed):
+    output = "\n".join(
+        line for line in (completed.stderr, completed.stdout) if line.strip()
+    ).strip()
+    if not output:
+        return f"ffmpeg failed with exit code {completed.returncode}"
+
+    lines = output.splitlines()
+    tail = "\n".join(lines[-20:])
+    return f"ffmpeg failed with exit code {completed.returncode}:\n{tail}"

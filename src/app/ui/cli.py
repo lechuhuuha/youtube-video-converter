@@ -5,7 +5,7 @@ from pathlib import Path
 
 from ..application.jobs import run_conversion_batch, run_download_batch
 from ..domain.models import OutputFormat
-from ..utils.logging import ERROR_LOG_PATH
+from ..utils.logging import DOWNLOAD_LOG_PATH, ERROR_LOG_PATH
 from ..utils.urls import parse_download_urls
 
 
@@ -163,6 +163,7 @@ def interactive_main():
                 print(f"  FAILED: {url}")
                 print(f"          {error}")
             print(f"\nFull error details saved to: {ERROR_LOG_PATH}")
+            print(f"Download details saved to: {DOWNLOAD_LOG_PATH}")
         else:
             print(f"Done: all {len(result.succeeded)} downloads succeeded.")
     else:
@@ -230,6 +231,7 @@ def cli_main():
             print(f"  FAILED: {url}")
             print(f"          {error}")
         print(f"\nFull error details saved to: {ERROR_LOG_PATH}")
+        print(f"Download details saved to: {DOWNLOAD_LOG_PATH}")
     else:
         print(f"Done: all {len(result.succeeded)} downloads succeeded.")
 

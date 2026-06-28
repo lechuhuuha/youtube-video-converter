@@ -6,9 +6,11 @@ DOWNLOAD_BLOCKED_HELP = (
     "The video site blocked this download with HTTP 403.\n\n"
     "Try these fixes:\n"
     "1. Use Python 3.10 or newer.\n"
-    '2. Run: python -m pip install -U "yt-dlp[default,curl-cffi]" '
-    "imageio-ffmpeg moviepy\n"
-    "3. If it still fails, this video may need a yt-dlp PO-token provider:\n"
+    "2. Update yt-dlp in the active virtualenv:\n"
+    '   python -m pip install -U --pre "yt-dlp[default,curl-cffi]" '
+    "yt-dlp-ejs imageio-ffmpeg\n"
+    "3. Export a fresh cookies.txt if the video needs your browser session.\n"
+    "4. If it still fails, this video may need a yt-dlp PO-token provider:\n"
     "https://github.com/yt-dlp/yt-dlp/wiki/PO-Token-Guide"
 )
 
@@ -30,6 +32,13 @@ COOKIE_RETRY_ERROR_TERMS = (
     "members-only",
     "sign in to confirm your age",
     "age-restricted",
+)
+
+
+INVALID_COOKIE_WARNING_TERMS = (
+    "provided youtube account cookies are no longer valid",
+    "cookies are no longer valid",
+    "rotated in the browser",
 )
 
 
@@ -103,6 +112,16 @@ def build_download_error(error, tried_cookie_file=False):
             f"{DOWNLOAD_BLOCKED_HELP}\n\nOriginal error:\n{strip_ansi(error_message)}"
         )
 
+    if "downloaded file is empty" in error_message_lower:
+        return RuntimeError(
+            "YouTube returned an empty media stream for the selected format. "
+            "In the latest log this happened after yt-dlp selected an HLS "
+            "format and every fragment was blocked with HTTP 403.\n\n"
+            "The app now avoids HLS for MP3 downloads. If this still fails, "
+            "update yt-dlp in the active venv and export a fresh cookies.txt.\n\n"
+            f"Original error:\n{strip_ansi(error_message)}"
+        )
+
     if "requested format is not available" in error_message_lower:
         return RuntimeError(
             "YouTube did not provide a downloadable audio/video format for the "
@@ -113,6 +132,22 @@ def build_download_error(error, tried_cookie_file=False):
         )
 
     return error
+
+
+def build_invalid_cookies_error(error):
+    return RuntimeError(
+        "cookies.txt is present, but YouTube says the account cookies are no "
+        "longer valid. They were likely rotated by the browser.\n\n"
+        "Export a fresh cookies.txt from a new private/incognito YouTube session, "
+        "place it beside main.py, close that private/incognito window, then run "
+        "the download again.\n\n"
+        f"Original error:\n{strip_ansi(str(error))}"
+    )
+
+
+def has_invalid_cookie_warning(messages):
+    text = "\n".join(str(message).lower() for message in messages)
+    return any(term in text for term in INVALID_COOKIE_WARNING_TERMS)
 
 
 def strip_ansi(text):

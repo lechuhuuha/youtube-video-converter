@@ -24,7 +24,7 @@ src/app/
   adapters/
     __init__.py                  # create_default_registry() factory
     ytdlp_downloader.py          # yt-dlp Downloader implementation
-    local_converter.py           # moviepy Converter implementation
+    local_converter.py           # ffmpeg Converter implementation
     cookie_store.py              # cookies.txt file handling
 
   application/
@@ -63,8 +63,8 @@ Downloads use the Strategy pattern via `DownloaderRegistry`. Each downloader
 implements the `Downloader` protocol from `ports/downloader.py`. Currently
 only `YtDlpDownloader` is registered.
 
-Local conversion uses the `Converter` protocol from `ports/converter.py`,
-implemented by `MoviePyConverter`.
+Local conversion is implemented by `FfmpegConverter`, which uses the ffmpeg
+binary provided by `imageio-ffmpeg`.
 
 Both GUI and CLI flows call the same `run_download_batch()` and
 `run_conversion_batch()` functions from `application/jobs.py`, passing
