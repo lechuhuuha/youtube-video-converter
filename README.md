@@ -5,7 +5,7 @@ Download YouTube videos as MP3 or MP4, or convert local MP4 files to MP3.
 ## Requirements
 
 - Python 3.10 or newer
-- Node.js or Deno, recommended so yt-dlp can solve YouTube JavaScript challenges
+- Node.js 22.0.0 or newer, or Deno 2.3.0 or newer, recommended so yt-dlp can solve YouTube JavaScript challenges
 - Optional: `cookies.txt` for restricted YouTube videos
 
 To create `cookies.txt`:
@@ -16,6 +16,19 @@ To create `cookies.txt`:
 4. Save the file as `cookies.txt` beside `main.py`.
 
 `cookies.txt` contains browser session data. Keep it private and do not share it.
+
+### Windows Node setup with nvm
+
+If you use nvm-windows, install and select Node.js 22:
+
+```bat
+nvm install 22
+nvm use 22
+node --version
+```
+
+`node --version` should print `v22...` or newer. If it still shows `v20...`,
+close and reopen the terminal, then run `nvm use 22` again.
 
 ## Installation
 
@@ -128,7 +141,7 @@ Try these in order:
    ```
 
 2. Export a fresh `cookies.txt`.
-3. Install Node.js or Deno, then restart the terminal.
+3. Install Node.js 22.0.0+ or Deno 2.3.0+, then restart the terminal.
 4. If the same video still fails, it may need a yt-dlp PO-token provider:
    https://github.com/yt-dlp/yt-dlp/wiki/PO-Token-Guide
 
@@ -145,8 +158,16 @@ the download again.
 
 ### The log says `No supported JavaScript runtime could be found`
 
-Install Node.js or Deno. After installing it, close and reopen the terminal so
-the app can find the new command on your `PATH`.
+Install Node.js 22.0.0+ or Deno 2.3.0+. After installing it, close and reopen
+the terminal so the app can find the new command on your `PATH`.
+
+If you already have Node.js but still see this warning, check the version:
+
+```bash
+node --version
+```
+
+Node.js 20 is too old for the current yt-dlp YouTube challenge solver.
 
 ### The log says `Requested format is not available`
 

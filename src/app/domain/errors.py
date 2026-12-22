@@ -42,6 +42,15 @@ INVALID_COOKIE_WARNING_TERMS = (
 )
 
 
+JS_RUNTIME_WARNING_TERMS = (
+    "no supported javascript runtime",
+    "signature solving failed",
+    "n challenge solving failed",
+    "challenge solver script",
+    "only images are available",
+)
+
+
 def get_python_version_text():
     return ".".join(str(part) for part in sys.version_info[:3])
 
@@ -145,9 +154,31 @@ def build_invalid_cookies_error(error):
     )
 
 
+def build_js_runtime_error(error, runtime_status=None):
+    runtime_details = ""
+    if runtime_status:
+        runtime_details = f"\n\nRuntime check:\n{runtime_status}"
+
+    return RuntimeError(
+        "YouTube requires a supported JavaScript runtime for this video, but "
+        "yt-dlp could not solve the YouTube signature/challenge.\n\n"
+        "Install or update one of these, then close and reopen the terminal:\n"
+        "- Node.js 22.0.0 or newer\n"
+        "- Deno 2.3.0 or newer\n\n"
+        "After that, run the app again with your existing cookies.txt."
+        f"{runtime_details}\n\n"
+        f"Original error:\n{strip_ansi(str(error))}"
+    )
+
+
 def has_invalid_cookie_warning(messages):
     text = "\n".join(str(message).lower() for message in messages)
     return any(term in text for term in INVALID_COOKIE_WARNING_TERMS)
+
+
+def has_js_runtime_warning(messages):
+    text = "\n".join(str(message).lower() for message in messages)
+    return any(term in text for term in JS_RUNTIME_WARNING_TERMS)
 
 
 def strip_ansi(text):
